@@ -1,43 +1,245 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Trader</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gentard · Autonomous AI Trader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1117'/%3E%3Cpath d='M8 21l5-7 4 4 7-9' stroke='%233fb950' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:16px}
-h1{font-size:18px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.c{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px}.c small{color:#8b949e}.c b{display:block;font-size:22px;margin-top:4px}
-.g{color:#3fb950}.r{color:#f85149}button{background:#238636;color:#fff;border:0;border-radius:6px;padding:8px 12px;margin:12px 6px 0 0;cursor:pointer}
-button.x{background:#da3633}canvas{width:100%;height:140px;background:#161b22;border:1px solid #30363d;border-radius:8px;margin-top:12px}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}td{padding:4px 6px;border-bottom:1px solid #21262d}
-</style></head><body>
-<h1>AI Trader <span id="st"></span></h1>
-<div class="grid" id="cards"></div>
-<button id="pb"></button><button onclick="topup()">Top up credit</button>
-<canvas id="cv" width="800" height="140"></canvas>
-<table id="log"></table>
+  :root{--bg:#0b0f14;--panel:#111820;--panel2:#0e141b;--line:#1f2933;--text:#e6edf3;--muted:#8b98a5;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--amber:#d29922}
+  *{box-sizing:border-box}
+  body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(1100px 500px at 85% -10%,#13231a 0,transparent 60%),var(--bg);color:var(--text);margin:0;padding:28px 20px 48px;line-height:1.45}
+  .wrap{max-width:1040px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#173a24,#0d1117);border:1px solid #23402c;display:grid;place-items:center}
+  h1{font-size:19px;margin:0;letter-spacing:-.01em}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 11px;color:#c3ced8}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--green);box-shadow:0 0 0 3px rgba(63,185,80,.18)}
+  .dot.off{background:var(--red);box-shadow:0 0 0 3px rgba(248,81,73,.16)}
+  .dot.demo{background:var(--amber);box-shadow:0 0 0 3px rgba(210,153,34,.16)}
+  .banner{border:1px solid #2d2a17;background:#171408;color:#e3c46b;font-size:12.5px;border-radius:10px;padding:9px 13px;margin-bottom:14px;display:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:10px}
+  .c{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .c small{color:var(--muted);font-size:11.5px;display:block;letter-spacing:.02em;text-transform:uppercase}
+  .c b{display:block;font-size:22px;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .g{color:var(--green)}.r{color:var(--red)}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:12px;padding:16px 16px 12px;margin-top:14px}
+  .panel h2{font-size:13px;margin:0 0 10px;color:#c3ced8;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .panel h2 span{font-weight:400;color:var(--muted);font-size:11.5px;font-family:ui-monospace,Menlo,monospace}
+  canvas{width:100%;height:170px;display:block}
+  .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  button{font:inherit;font-size:12.5px;border-radius:8px;padding:8px 13px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;transition:.15s}
+  button:hover{border-color:#2f3d4a;background:#151e28}
+  button.primary{background:#1f6f3c;border-color:#2a8a4d;color:#fff}
+  button.primary:hover{background:#238040}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:7px 8px;white-space:nowrap;border-bottom:1px solid #17202a;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:5px;letter-spacing:.03em}
+  .tag.BUY{background:rgba(63,185,80,.14);color:#56d364;border:1px solid rgba(63,185,80,.3)}
+  .tag.SELL{background:rgba(248,81,73,.13);color:#ff7b72;border:1px solid rgba(248,81,73,.3)}
+  .tag.HOLD{background:#161d26;color:#8b98a5;border:1px solid var(--line)}
+  .empty{color:var(--muted);font-size:12.5px;padding:10px 2px}
+  footer{color:#5b6672;font-size:11.5px;margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="mark"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M6 22l6-8 4 4 9-12" stroke="#3fb950" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div>
+        <h1>Gentard</h1>
+        <div class="sub">Autonomous trading agent · guard rails first, model second</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill" id="st"><i class="dot"></i><span>connecting</span></span>
+      <span class="pill" id="md"><i class="dot"></i><span>mode</span></span>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">Demo replay: this page is showing a saved session from <code>demo-state.json</code>. Start <code>npm start</code> to connect to the live server.</div>
+
+  <div class="grid" id="cards"></div>
+
+  <div class="panel">
+    <h2>Net equity curve <span id="curveMeta"></span></h2>
+    <canvas id="cv" width="1040" height="170"></canvas>
+  </div>
+
+  <div class="actions">
+    <button id="pb" class="primary">Pause</button>
+    <button onclick="topup()">Top up credit</button>
+    <button onclick="refresh()">Refresh</button>
+  </div>
+
+  <div class="panel">
+    <h2>Decision log <span id="logMeta"></span></h2>
+    <table>
+      <thead><tr><th style="width:78px">Time</th><th style="width:70px">Action</th><th style="width:56px">Conf</th><th>Reason</th><th style="width:86px">Cost</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+    <div class="empty" id="logEmpty" style="display:none">No decisions yet.</div>
+  </div>
+
+  <footer>Gentard dashboard · data updates every 3 seconds</footer>
+</div>
+
 <script>
-const K=new URLSearchParams(location.search).get('key')||prompt('Dashboard key');
-const H={'x-key':K,'Content-Type':'application/json'};
-let S={};
-const m=n=>(n<0?'-':'')+'$'+Math.abs(n).toFixed(2);
-async function load(){
-  S=await (await fetch('/api/state',{headers:H})).json();
-  document.getElementById('st').innerHTML=S.online?'<span class="g">● EA online</span>':'<span class="r">● EA offline</span>';
-  const cards=[['Credit left',m(S.credit),S.credit<1?'r':''],['API spent',m(S.spent),''],
-   ['Trading P/L',m(S.pnlAll),S.pnlAll>=0?'g':'r'],['NET earned',m(S.net),S.net>=0?'g':'r'],
-   ['Equity',m(S.equity),''],['AI calls',S.calls,'']];
-  document.getElementById('cards').innerHTML=cards.map(c=>`<div class="c"><small>${c[0]}</small><b class="${c[2]}">${c[1]}</b></div>`).join('');
-  document.getElementById('pb').textContent=S.paused?'Resume':'Pause';
-  document.getElementById('pb').className=S.paused?'':'x';
-  document.getElementById('log').innerHTML=S.log.slice(0,15).map(l=>`<tr><td>${new Date(l.t).toLocaleTimeString()}</td><td>${l.action}</td><td>${l.reason}</td><td>$${l.cost.toFixed(5)}</td></tr>`).join('');
+const params = new URLSearchParams(location.search);
+let K = params.get('key') || '';
+let DEMO = false;
+let S = {};
+const $ = id => document.getElementById(id);
+const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(+n || 0).toFixed(2);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function getState() {
+  if (!DEMO) {
+    const r = await fetch('./api/state', { headers: K ? { 'x-key': K } : {} });
+    if (r.status === 401) {
+      const k = prompt('Dashboard key');
+      if (k) { K = k; return getState(); }
+      throw new Error('unauthorized');
+    }
+    if (r.ok) {
+      const ct = r.headers.get('content-type') || '';
+      if (ct.includes('json')) return r.json();
+    }
+  }
+  // No live server (for example when hosted as a static demo): use the saved session.
+  DEMO = true;
+  const r = await fetch('./demo-state.json');
+  if (!r.ok) throw new Error('no demo data');
+  return r.json();
+}
+
+function render() {
+  const online = DEMO ? 'demo' : (S.online ? 'on' : 'off');
+  $('st').innerHTML = `<i class="dot ${online}"></i><span>${DEMO ? 'Demo replay' : S.online ? 'EA online' : 'EA offline'}</span>`;
+  const mode = DEMO ? (S.mode || 'local') : S.mode;
+  $('md').innerHTML = `<i class="dot ${mode === 'nebius' ? 'on' : 'demo'}"></i><span>${mode === 'nebius' ? 'Nebius model' : 'Local rules'}${S.symbol ? ' · ' + esc(S.symbol) : ''}</span>`;
+  $('banner').style.display = DEMO ? 'block' : 'none';
+
+  const cards = [
+    ['Credit left', money(S.credit), S.credit < 1 ? 'r' : ''],
+    ['API spent', money(S.spent), ''],
+    ['Trading P/L', money(S.pnlAll), S.pnlAll >= 0 ? 'g' : 'r'],
+    ['Net earned', money(S.net), S.net >= 0 ? 'g' : 'r'],
+    ['Equity', money(S.equity), ''],
+    ['Model calls', S.calls || 0, ''],
+  ];
+  $('cards').innerHTML = cards.map(c => `<div class="c"><small>${c[0]}</small><b class="${c[2]}">${c[1]}</b></div>`).join('');
+
+  $('pb').textContent = S.paused ? 'Resume' : 'Pause';
+  $('pb').disabled = DEMO;
+  const logs = S.log || [];
+  $('logMeta').textContent = logs.length ? `last ${Math.min(15, logs.length)} of ${logs.length}` : '';
+  $('logEmpty').style.display = logs.length ? 'none' : 'block';
+  $('log').innerHTML = logs.slice(0, 15).map(l => {
+    const t = new Date(l.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    return `<tr><td class="mono">${t}</td><td><span class="tag ${esc(l.action)}">${esc(l.action)}</span></td><td class="mono">${l.action === 'HOLD' ? '—' : (l.confidence ?? '—') + '%'}</td><td>${esc(l.reason)}</td><td class="mono">$${(l.cost || 0).toFixed(5)}</td></tr>`;
+  }).join('');
   draw();
 }
-function draw(){
-  const cv=document.getElementById('cv'),x=cv.getContext('2d'),d=S.curve.map(p=>p[1]);
-  x.clearRect(0,0,800,140);if(d.length<2)return;
-  const lo=Math.min(...d,0),hi=Math.max(...d,0.01),sy=v=>130-(v-lo)/(hi-lo||1)*120;
-  x.strokeStyle='#58a6ff';x.beginPath();d.forEach((v,i)=>{const px=i/(d.length-1)*790+5;i?x.lineTo(px,sy(v)):x.moveTo(px,sy(v))});x.stroke();
-  x.strokeStyle='#30363d';x.beginPath();x.moveTo(0,sy(0));x.lineTo(800,sy(0));x.stroke();
+
+function draw() {
+  const cv = $('cv'), x = cv.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 1040, H = 170;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, W, H);
+  const pts = (S.curve || []).map(p => p[1]);
+  const padL = 46, padR = 10, padT = 10, padB = 20;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+
+  // grid
+  x.strokeStyle = '#1b2530'; x.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (plotH / 3) * i;
+    x.beginPath(); x.moveTo(padL, y); x.lineTo(W - padR, y); x.stroke();
+  }
+  if (pts.length < 2) {
+    x.fillStyle = '#5b6672'; x.font = '12px ui-monospace, Menlo, monospace';
+    x.fillText('Waiting for decisions…', padL + 8, padT + plotH / 2);
+    $('curveMeta').textContent = '';
+    return;
+  }
+
+  const lo = Math.min(...pts, 0), hi = Math.max(...pts, 0.01);
+  const span = (hi - lo) || 1;
+  const sy = v => padT + plotH - ((v - lo) / span) * plotH;
+  const sx = i => padL + (i / (pts.length - 1)) * plotW;
+
+  // zero line
+  if (lo < 0 && hi > 0) {
+    x.strokeStyle = '#2b3642'; x.setLineDash([4, 4]);
+    x.beginPath(); x.moveTo(padL, sy(0)); x.lineTo(W - padR, sy(0)); x.stroke(); x.setLineDash([]);
+  }
+
+  const last = pts[pts.length - 1];
+  const up = last >= 0;
+  const grad = x.createLinearGradient(0, padT, 0, padT + plotH);
+  grad.addColorStop(0, up ? 'rgba(63,185,80,.28)' : 'rgba(248,81,73,.26)');
+  grad.addColorStop(1, 'rgba(63,185,80,0)');
+
+  x.beginPath();
+  pts.forEach((v, i) => i ? x.lineTo(sx(i), sy(v)) : x.moveTo(sx(i), sy(v)));
+  x.lineTo(sx(pts.length - 1), padT + plotH); x.lineTo(sx(0), padT + plotH); x.closePath();
+  x.fillStyle = grad; x.fill();
+
+  x.beginPath();
+  pts.forEach((v, i) => i ? x.lineTo(sx(i), sy(v)) : x.moveTo(sx(i), sy(v)));
+  x.strokeStyle = up ? '#3fb950' : '#f85173'; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
+
+  // last point dot
+  x.beginPath(); x.arc(sx(pts.length - 1), sy(last), 3.5, 0, Math.PI * 2);
+  x.fillStyle = up ? '#3fb950' : '#ff7b72'; x.fill();
+
+  // y labels
+  x.fillStyle = '#5b6672'; x.font = '11px ui-monospace, Menlo, monospace';
+  x.textAlign = 'right';
+  x.fillText('$' + hi.toFixed(1), padL - 6, padT + 4);
+  x.fillText('$' + lo.toFixed(1), padL - 6, padT + plotH + 4);
+  x.textAlign = 'left';
+  x.fillText(pts.length + ' points · latest ' + money(last), padL + 6, H - 5);
+  $('curveMeta').textContent = 'peak ' + money(hi) + ' · low ' + money(lo);
 }
-document.getElementById('pb').onclick=async()=>{await fetch('/api/pause',{method:'POST',headers:H,body:JSON.stringify({paused:!S.paused})});load()};
-async function topup(){const usd=prompt('USD added to your Nebius balance?');if(usd){await fetch('/api/topup',{method:'POST',headers:H,body:JSON.stringify({usd})});load()}}
-load();setInterval(load,3000);
-</script></body></html>
+
+async function refresh() {
+  try {
+    S = await getState();
+    render();
+  } catch (e) {
+    $('st').innerHTML = '<i class="dot off"></i><span>No data</span>';
+    console.error(e);
+  }
+}
+
+$('pb').onclick = async () => {
+  if (DEMO) return;
+  await fetch('./api/pause', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(K ? { 'x-key': K } : {}) }, body: JSON.stringify({ paused: !S.paused }) });
+  refresh();
+};
+async function topup() {
+  if (DEMO) return alert('Top up needs the live server. Run npm start and open http://localhost:3000.');
+  const usd = prompt('USD added to your Nebius balance?');
+  if (!usd) return;
+  await fetch('./api/topup', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(K ? { 'x-key': K } : {}) }, body: JSON.stringify({ usd }) });
+  refresh();
+}
+window.addEventListener('resize', draw);
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 3000);
+</script>
+</body>
+</html>
