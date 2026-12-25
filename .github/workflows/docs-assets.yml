@@ -1,0 +1,22 @@
+name: docs-assets
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch docs assets
+        run: |
+          set -e
+          if [ -f docs/banner.png ]; then echo "assets already present"; exit 0; fi
+          mkdir -p docs/screenshots
+          curl -fsSL --retry 4 --retry-delay 3 -o docs/banner.png "https://tmpfiles.org/dl/1798189770.2b094d335e294c15/wOAaPThB6Jvy/banner.png"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "docs: add banner"
+          git push
