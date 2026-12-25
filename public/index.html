@@ -102,8 +102,11 @@ const $ = id => document.getElementById(id);
 const money = n => (n < 0 ? '-' : '') + '$' + Math.abs(+n || 0).toFixed(2);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+// On a static host (GitHub Pages) there is no API server: go straight to the saved session.
+const STATIC_HOST = /\.github\.io$/.test(location.hostname) || location.protocol === 'file:';
+
 async function getState() {
-  if (!DEMO) {
+  if (!DEMO && !STATIC_HOST) {
     const r = await fetch('./api/state', { headers: K ? { 'x-key': K } : {} });
     if (r.status === 401) {
       const k = prompt('Dashboard key');
